@@ -4,6 +4,7 @@ import os
 import re
 import uuid
 import glob
+import mimetypes
 import shutil
 import logging
 from aiohttp import web
@@ -336,7 +337,18 @@ class UserManager():
             if not isinstance(path, str):
                 return path
 
-            return web.FileResponse(path)
+            filename = os.path.basename(path)
+            # Get content type from mimetype, defaulting to 'application/octet-stream'
+            content_type = mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+
+            # For security, force certain mimetypes to download instead of display
+            if content_type in {'text/html', 'text/html-sandboxed', 'application/xhtml+xml', 'text/javascript', 'text/css', 'image/svg+xml', 'application/xml'}:
+                content_type = 'application/octet-stream'  # Forces download
+
+            return web.FileResponse(path, headers={
+                "Content-Disposition": f"filename=\"{filename.replace('\"', '_')}\"",
+                "Content-Type": content_type
+            })
 
         @routes.post("/userdata/{file}")
         async def post_userdata(request):
