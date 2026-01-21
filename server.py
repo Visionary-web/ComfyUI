@@ -501,6 +501,8 @@ class PromptServer():
 
                 filename = os.path.basename(filename)
                 file = os.path.join(output_dir, filename)
+                # Security: sanitize filename for Content-Disposition header
+                filename = filename.replace('"', '_')
 
                 if os.path.isfile(file):
                     if 'preview' in request.rel_url.query:
@@ -625,7 +627,7 @@ class PromptServer():
                     "python_version": sys.version,
                     "pytorch_version": comfy.model_management.torch_version,
                     "embedded_python": os.path.split(os.path.split(sys.executable)[0])[1] == "python_embeded",
-                    "argv": sys.argv
+                    "argv": sys.argv[:1]
                 },
                 "devices": [
                     {
