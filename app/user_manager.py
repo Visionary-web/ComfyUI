@@ -2,6 +2,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import mimetypes
 import uuid
 import glob
 import shutil
@@ -336,7 +337,11 @@ class UserManager():
             if not isinstance(path, str):
                 return path
 
-            return web.FileResponse(path)
+            content_type = mimetypes.guess_type(path)[0] or 'application/octet-stream'
+            if content_type in {'text/html', 'text/html-sandboxed', 'application/xhtml+xml', 'text/javascript', 'text/css', 'image/svg+xml', 'application/xml', 'text/xml'}:
+                content_type = 'application/octet-stream'
+
+            return web.FileResponse(path, headers={'Content-Type': content_type})
 
         @routes.post("/userdata/{file}")
         async def post_userdata(request):
