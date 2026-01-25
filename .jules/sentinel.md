@@ -1,0 +1,4 @@
+## 2025-05-15 - Information Leakage and XSS Prevention via Mimetype Hardening
+**Vulnerability:** Command-line arguments (`sys.argv`) were exposed via `/system_stats`, and high-risk file types (SVG, XML) were served with their native content types, potentially allowing Stored XSS.
+**Learning:** ComfyUI's openness and extensibility can lead to accidental exposure of environment-specific configuration via startup flags. Serving user-uploaded content requires strict content-type enforcement and filename sanitization to prevent XSS and header injection.
+**Prevention:** Always redact `sys.argv` in public endpoints. Force `application/octet-stream` for any file type that can contain executable content (like SVG/HTML) when served from user-data directories. Always sanitize double quotes in the `Content-Disposition` header.
