@@ -4,6 +4,7 @@ import os
 import re
 import uuid
 import glob
+import mimetypes
 import shutil
 import logging
 from aiohttp import web
@@ -336,7 +337,15 @@ class UserManager():
             if not isinstance(path, str):
                 return path
 
-            return web.FileResponse(path)
+            filename = os.path.basename(path)
+            content_type = mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+            if content_type in {'text/html', 'text/html-sandboxed', 'application/xhtml+xml', 'text/javascript', 'text/css', 'image/svg+xml', 'application/xml', 'text/xml'}:
+                content_type = 'application/octet-stream'
+
+            return web.FileResponse(path, headers={
+                "Content-Disposition": f"filename=\"{filename.replace('\"', '_')}\"",
+                "Content-Type": content_type
+            })
 
         @routes.post("/userdata/{file}")
         async def post_userdata(request):
