@@ -287,3 +287,30 @@ async def test_listuserdata_v2_url_encoded_path(aiohttp_client, app, tmp_path):
     assert entry["name"] == "file.txt"
     # Ensure the path is correctly decoded and uses forward slash
     assert entry["path"] == "my dir/file.txt"
+
+async def test_getuserdata_security_headers(aiohttp_client, app, tmp_path):
+    # Test sanitized filename in Content-Disposition
+    filename = 'test"; extra="header.html'
+    (tmp_path / filename).write_text("<html><body>XSS</body></html>")
+
+    client = await aiohttp_client(app)
+    resp = await client.get(f"/userdata/{filename}")
+    assert resp.status == 200
+
+    # Check Content-Disposition
+    cd = resp.headers.get("Content-Disposition")
+    assert 'filename="test_; extra=_header.html"' in cd
+
+    # Check Content-Type (should be application/octet-stream for .html)
+    assert resp.content_type == "application/octet-stream"
+
+async def test_getuserdata_svg_xss_protection(aiohttp_client, app, tmp_path):
+    filename = 'test.svg'
+    (tmp_path / filename).write_text("<svg>...</svg>")
+
+    client = await aiohttp_client(app)
+    resp = await client.get(f"/userdata/{filename}")
+    assert resp.status == 200
+
+    # Check Content-Type (should be application/octet-stream for .svg)
+    assert resp.content_type == "application/octet-stream"
