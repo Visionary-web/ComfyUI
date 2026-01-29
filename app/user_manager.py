@@ -3,6 +3,7 @@ import json
 import os
 import re
 import uuid
+import mimetypes
 import glob
 import shutil
 import logging
@@ -336,7 +337,17 @@ class UserManager():
             if not isinstance(path, str):
                 return path
 
-            return web.FileResponse(path)
+            filename = os.path.basename(path)
+            content_type = mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+
+            # For security, force certain mimetypes to download instead of display
+            if content_type in {'image/svg+xml', 'text/html', 'text/html-sandboxed', 'application/xhtml+xml', 'text/javascript', 'application/xml', 'text/xml', 'text/css'}:
+                content_type = 'application/octet-stream'
+
+            return web.FileResponse(path, headers={
+                "Content-Disposition": f"filename=\"{filename.replace('"', '_')}\"",
+                "Content-Type": content_type
+            })
 
         @routes.post("/userdata/{file}")
         async def post_userdata(request):
