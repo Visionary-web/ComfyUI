@@ -6,6 +6,7 @@ import uuid
 import glob
 import shutil
 import logging
+import mimetypes
 from aiohttp import web
 from urllib import parse
 from comfy.cli_args import args
@@ -336,7 +337,17 @@ class UserManager():
             if not isinstance(path, str):
                 return path
 
-            return web.FileResponse(path)
+            filename = os.path.basename(path)
+            content_type = mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+
+            # For security, force certain mimetypes to download instead of display
+            if content_type in {'image/svg+xml', 'text/html', 'text/html-sandboxed', 'application/xml', 'text/xml', 'application/xhtml+xml', 'text/javascript', 'text/css'}:
+                content_type = 'application/octet-stream'  # Forces download
+
+            return web.FileResponse(path, headers={
+                "Content-Disposition": f"filename=\"{filename.replace('\"', '_')}\"",
+                "Content-Type": content_type
+            })
 
         @routes.post("/userdata/{file}")
         async def post_userdata(request):
