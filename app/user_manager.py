@@ -1,5 +1,6 @@
 from __future__ import annotations
 import json
+import mimetypes
 import os
 import re
 import uuid
@@ -336,7 +337,18 @@ class UserManager():
             if not isinstance(path, str):
                 return path
 
-            return web.FileResponse(path)
+            filename = os.path.basename(path)
+            # Get content type from mimetype, defaulting to 'application/octet-stream'
+            content_type = mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+
+            # For security, force certain mimetypes to download instead of display
+            if content_type in {'image/svg+xml', 'application/xml', 'text/xml', 'text/html', 'text/html-sandboxed', 'application/xhtml+xml', 'text/javascript', 'application/javascript', 'text/css'}:
+                content_type = 'application/octet-stream'  # Forces download
+
+            return web.FileResponse(path, headers={
+                "Content-Disposition": f"filename=\"{filename.replace('\"', '_')}\"",
+                "Content-Type": content_type
+            })
 
         @routes.post("/userdata/{file}")
         async def post_userdata(request):
